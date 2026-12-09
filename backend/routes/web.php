@@ -8,3 +8,4 @@ Route::get('/', function () {
 });
 
 Route::post('/api/habits', [HabitController::class, 'store'])->name('habits.store')->block();
+Route::get('/api/habits', [HabitController::class, 'index'])->name('habits.index');

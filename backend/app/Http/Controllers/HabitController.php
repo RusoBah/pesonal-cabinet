@@ -3,11 +3,26 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreHabitRequest;
+use DateTimeImmutable;
+use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 
 class HabitController extends Controller
 {
+    public function index(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'date' => ['required', 'date_format:Y-m-d'],
+        ]);
+
+        $date = $validated['date'];
+        $weekday = (int) (new DateTimeImmutable($date))->format('N');
+
+        return response()->json(['weekday' => $weekday]);
+    }
+
+
     public function store(StoreHabitRequest $request): JsonResponse
     {
         $habit = $request->validated();
