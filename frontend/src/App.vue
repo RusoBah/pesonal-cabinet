@@ -64,6 +64,17 @@ watch([selectedDate, refreshKey], async ([date], _, onCleanup) => {
   }
 }, { immediate: true })
 
+function getCsrfToken(): string {
+   const cookie = document.cookie
+    .split('; ')
+    .find(cookie => cookie.startsWith('XSRF-TOKEN='))
+
+  if (!cookie) {
+    throw new Error('Обнови страницу и попробуй снова.')
+  }
+
+  return decodeURIComponent(cookie.slice('XSRF-TOKEN='.length))
+}
 
 async function createHabit() {
   if (saving.value) return
@@ -72,17 +83,13 @@ async function createHabit() {
   saving.value = true
 
   try{
-    const csfrCookie = document.cookie.split('; ').find(cookie => cookie.startsWith('XSRF-TOKEN='))
-
-    if(!csfrCookie)
-      throw new Error('Обнови страницу и попробуй снова.')
-
+    
     const response = await fetch('/api/habits', {
       method: 'POST',
       headers: {
         Accept: 'application/json',
         'Content-Type': 'application/json',
-        'X-XSRF-TOKEN': decodeURIComponent(csfrCookie.slice('XSRF-TOKEN='.length)),
+        'X-XSRF-TOKEN': getCsrfToken(),
       },
       body: JSON.stringify({
         title: title.value,
