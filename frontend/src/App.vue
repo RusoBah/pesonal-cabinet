@@ -2,6 +2,7 @@
 import { ref, watch, computed } from 'vue'
 import { getCsrfToken } from './lib/csrf'
 import ProfileForm from './components/ProfileForm.vue'
+import DailyEntertainment from './components/DailyEntertainment.vue'
 
 type Habit = {
   id: number
@@ -213,6 +214,8 @@ async function createHabit() {
 
       <p v-if="saveError" role="alert">{{ saveError }}</p>
     </form>
+
+    <DailyEntertainment :date="selectedDate" />
   </main>
 <ProfileForm/>
 </template>
