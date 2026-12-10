@@ -9,3 +9,4 @@ Route::get('/', function () {
 
 Route::post('/api/habits', [HabitController::class, 'store'])->name('habits.store')->block();
 Route::get('/api/habits', [HabitController::class, 'index'])->name('habits.index');
+Route::post('/api/habits/{habitId}/completion', [HabitController::class, 'complete'])->whereNumber('habitId')->name('habits.complete');

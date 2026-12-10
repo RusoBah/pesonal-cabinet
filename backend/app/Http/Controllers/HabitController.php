@@ -6,6 +6,7 @@ use App\Http\Requests\StoreHabitRequest;
 use DateTimeImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\Query\JoinClause;
 
@@ -89,5 +90,21 @@ class HabitController extends Controller
                 'weekdays' => $weekdays,
             ],
         ], 201);
+    }
+
+    public function complete(Request $request, int $habitId): JsonResponse|Response
+    {
+        $validated = $request->validate([
+            'date' => ['required', 'date_format:Y-m-d'],
+        ]);
+
+        $date = $validated['date'];
+        $weekday = (int) (new DateTimeImmutable($date))->format('N');
+        $profileId = $request->session()->get('profile_id');
+        
+        if ($profileId === null){
+            return response()->view('errors.404', [], 404);
+        }
+        
     }
 }
