@@ -22,3 +22,8 @@ Route::put('/api/profile', [ProfileController::class, 'update'])
 
 Route::get('/api/news', [NewsController::class, 'index'])->name('news.index');
 Route::get('/api/news/feed', [NewsController::class, 'feed'])->name('news.feed');
+
+Route::put('/api/news/reactions/{articleId}', [NewsController::class, 'react'])
+    ->where('articleId', '[a-f0-9]{64}')
+    ->name('news.reactions.update')
+    ->block();

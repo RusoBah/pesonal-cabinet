@@ -72,6 +72,64 @@ class NewsController extends Controller
         });
     }
 
+    public function react(Request $request, string $articleId): JsonResponse
+    {
+        $validated = $request->validate([
+            'reaction' => ['required', 'string', 'in:like,dislike'],
+        ]);
+
+        $article = null;
+
+        foreach (array_keys(self::TOPIC_CATEGORIES) as $topic) {
+            $articles = Cache::get($this->topicCacheKey($topic), []);
+            $article = collect($articles)->firstWhere('id', $articleId);
+
+            if ($article !== null) {
+                break;
+            }
+        }
+
+        if ($article === null) {
+            return response()->json(['message' => 'Новость не найдена. Обнови ленту.'], 404);
+        }
+
+        $session = $request->session();
+        $profileId = $session->get('profile_id');
+
+        $profileId = DB::transaction(function () use ($profileId, $article, $validated) {
+            $now = now();
+
+            $profileId ??= DB::table('profiles')->insertGetId([
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+
+            DB::table('news_reactions')->upsert(
+                [[
+                    'profile_id' => $profileId,
+                    'article_id' => $article['id'],
+                    'topic' => $article['topic'],
+                    'reaction' => $validated['reaction'],
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]],
+                ['profile_id', 'article_id'],
+                ['reaction', 'updated_at'],
+            );
+
+            return $profileId;
+        });
+
+        $session->put('profile_id', $profileId);
+
+        return response()->json([
+            'data' => [
+                'article_id' => $articleId,
+                'reaction' => $validated['reaction'],
+            ],
+        ]);
+    }
+
     private function newsResponse(callable $loadArticles): JsonResponse
     {
 
@@ -102,7 +160,7 @@ class NewsController extends Controller
 
     private function topicCacheKey(string $topic): string
     {
-        return "news:gnews:ru:{$topic}";
+        return "news:gnews:v2:ru:{$topic}";
     }
 
     private function articlesForTopic(string $topic): array
@@ -122,6 +180,7 @@ class NewsController extends Controller
             return array_map(fn(array $article) => [
                 'title' => $article['title'],
                 'url' => $article['url'],
+                'id' => hash('sha256', $article['url']),
                 'source' => $article['source']['name'],
                 'published_at' => $article['publishedAt'],
                 'topic' => $topic,
