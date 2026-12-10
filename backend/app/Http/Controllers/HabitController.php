@@ -102,9 +102,32 @@ class HabitController extends Controller
         $weekday = (int) (new DateTimeImmutable($date))->format('N');
         $profileId = $request->session()->get('profile_id');
         
-        if ($profileId === null){
+        if ($profileId === null) {
             return response()->view('errors.404', [], 404);
         }
-        
+
+        $habit = DB::table('habits')
+            ->where('id', $habitId)
+            ->where('profile_id', $profileId)
+            ->first(['starts_on']);
+
+        if ($habit === null) {
+            return response()->view('errors.404', [], 404);
+        }
+
+        if ($date < $habit->starts_on || ! DB::table('habit_weekdays')
+            ->where('habit_id', $habitId)
+            ->where('weekday', $weekday)
+            ->exists()) {
+            return response()->json(['message' => 'Привычка не запланирована на эту дату'], 422);
+        }
+
+        DB::table('habit_completions')->upsert(
+            [['habit_id' => $habitId, 'completed_on' => $date]],
+            ['habit_id', 'completed_on'],
+            ['completed_on'],
+        );
+
+        return response()->json(['data' => ['completed' => true]]);
     }
 }
