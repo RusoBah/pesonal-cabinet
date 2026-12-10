@@ -43,6 +43,24 @@ class NewsController extends Controller
                 ? json_decode($profile->interests, true, 512, JSON_THROW_ON_ERROR)
                 : [];
 
+            $reactions = $profileId === null
+                ? collect()
+                : DB::table('news_reactions')
+                    ->where('profile_id', $profileId)
+                    ->get(['article_id', 'topic', 'reaction']);
+
+            $reactionsByArticle = $reactions->pluck('reaction', 'article_id');
+
+            $topicWeights = $reactions
+                ->groupBy('topic')
+                ->map(function ($topicReactions): int {
+                    $balance = $topicReactions->sum(
+                        fn ($row) => $row->reaction === 'like' ? 1 : -1,
+                    );
+
+                    return max(-3, min(3, $balance));
+                });
+            
             $technologyCached = Cache::has($this->topicCacheKey('technology'));
             $technology = $this->articlesForTopic('technology');
 
@@ -53,17 +71,25 @@ class NewsController extends Controller
             $articles = [...$technology, ...$this->articlesForTopic('science')];
 
             return collect($articles)
-                ->map(function (array $article) use ($interests): array {
+                ->map(function (array $article) use ($interests, $topicWeights, $reactionsByArticle): array {
                     $matchesInterest = in_array($article['topic'], $interests, true);
+                    $interestScore = $matchesInterest ? 2 : 0;
+                    $reactionScore = $topicWeights->get($article['topic'], 0);
 
                     return [
                         ...$article,
                         'matches_interest' => $matchesInterest,
                         'reason' => $matchesInterest ? 'profile_interest' : null,
+                        'reaction' => $reactionsByArticle->get($article['id']),
+                        'score' => $interestScore + $reactionScore,
+                        'score_breakdown' => [
+                            'interest' => $interestScore,
+                            'reactions' => $reactionScore,
+                        ],
                     ];
                 })
                 ->sortBy([
-                    ['matches_interest', 'desc'],
+                    ['score', 'desc'],
                     ['published_at', 'desc'],
                 ])
                 ->unique('url', true)
@@ -121,7 +147,7 @@ class NewsController extends Controller
         });
 
         $session->put('profile_id', $profileId);
-
+        
         return response()->json([
             'data' => [
                 'article_id' => $articleId,
