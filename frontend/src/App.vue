@@ -5,6 +5,7 @@ import ProfileForm from './components/ProfileForm.vue'
 import DailyEntertainment from './components/DailyEntertainment.vue'
 import NewsFeed from './components/NewsFeed.vue'
 
+const newsFeedRevision = ref(0)
 
 type Habit = {
   id: number
@@ -220,7 +221,7 @@ async function createHabit() {
     <DailyEntertainment :date="selectedDate" />
   </main>
 
-<ProfileForm/>
+<ProfileForm @saved="newsFeedRevision++" />
 
-<NewsFeed/>
+<NewsFeed :key="newsFeedRevision" />
 </template>
