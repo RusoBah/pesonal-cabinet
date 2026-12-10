@@ -37,6 +37,8 @@ const days = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
 const updatingHabit = ref(false)
 const completionError = ref('')
 
+const zodiacSign = ref<string | null | undefined>(undefined)
+
 async function toggleHabit(habit:Habit) {
   const date = selectedDate.value
 
@@ -218,10 +220,10 @@ async function createHabit() {
       <p v-if="saveError" role="alert">{{ saveError }}</p>
     </form>
 
-    <DailyEntertainment :date="selectedDate" />
+    <DailyEntertainment :date="selectedDate" :zodiac-sign="zodiacSign"/>
   </main>
 
-<ProfileForm @saved="newsFeedRevision++" />
+<ProfileForm @saved="newsFeedRevision++" @zodiac-change="zodiacSign = $event" />
 
 <NewsFeed :key="newsFeedRevision" />
 </template>

@@ -39,12 +39,16 @@ const saving = ref(false)
 const error = ref('')
 const saved = ref(false)
 
-const emit = defineEmits<{ saved: [] }>()
+const emit = defineEmits<{ 
+    saved: []
+    'zodiac-change': [sign: string | null] 
+}>()
 
 function applyProfile(data: Profile) {
     profile.value = data
     birthDate.value = data.birth_date ?? ''
     interests.value = [...data.interests]
+    emit('zodiac-change', data.zodiac_sign)
 }
 
 onMounted(async () => {
