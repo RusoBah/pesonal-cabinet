@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { getCsrfToken } from '../lib/csrf'
+
+type Reaction = 'like' | 'dislike'
 
 type NewsArticle = {
     title: string
@@ -9,11 +12,61 @@ type NewsArticle = {
     topic: string
     matches_interest: boolean
     reason: 'profile_interest' | null
+    id: string
+    reaction: Reaction | null
+    score_breakdown: {
+        interest: number
+        reactions: number
+    }
 }
 
 const articles = ref<NewsArticle[]>([])
 const loading = ref(true)
 const error = ref('')
+
+const updatingReactions = ref(false)
+const reactionError = ref('')
+
+async function changeReaction(article?: NewsArticle, reaction?: Reaction) {
+    if (updatingReactions.value) return
+
+    if (!article && !window.confirm('Сбросить все реакции на новости?')) {
+        return
+    }
+
+    updatingReactions.value = true
+    reactionError.value = ''
+
+    try {
+        const url = article
+            ? `/api/news/reactions/${article.id}`
+            : '/api/news/reactions'
+
+        const response = await fetch(url, {
+            method: article ? 'PUT' : 'DELETE',
+            headers: {
+                Accept: 'application/json',
+                'Content-Type': 'application/json',
+                'X-XSRF-TOKEN': getCsrfToken(),
+            },
+            body: article ? JSON.stringify({ reaction }) : undefined,
+        })
+
+        if (response.status === 404 && article) {
+            reactionError.value = 'Новость больше недоступна для оценки. Лента обновлена.'
+            await loadNews()
+            return
+        }
+
+        if (!response.ok) throw new Error()
+
+        await loadNews()
+    } catch {
+        reactionError.value = 'Не удалось изменить реакции. Попробуй ещё раз.'
+    } finally {
+        updatingReactions.value = false
+    }
+}
 
 async function loadNews() {
     loading.value = true
@@ -38,8 +91,8 @@ async function loadNews() {
 }
 
 const topicLabels: Record<string, string> = {
-  technology: 'Технологии',
-  science: 'Наука',
+    technology: 'Технологии',
+    science: 'Наука',
 }
 
 onMounted(loadNews)
@@ -60,6 +113,23 @@ onMounted(loadNews)
 
         <ul v-else>
             <li v-for="article in articles" :key="article.url">
+                <p v-if="article.score_breakdown.reactions > 0">
+                    Поднято в ленте благодаря вашим оценкам этой темы.
+                </p>
+                <p v-else-if="article.score_breakdown.reactions < 0">
+                    Опущено в ленте из-за ваших оценок этой темы.
+                </p>
+
+                <button type="button" :aria-pressed="article.reaction === 'like'" :disabled="updatingReactions"
+                    @click="changeReaction(article, 'like')">
+                    Интересно
+                </button>
+
+                <button type="button" :aria-pressed="article.reaction === 'dislike'" :disabled="updatingReactions"
+                    @click="changeReaction(article, 'dislike')">
+                    Не интересно
+                </button>
+
                 <p v-if="article.reason === 'profile_interest' && topicLabels[article.topic]">
                     В подборке, потому что вы выбрали «{{ topicLabels[article.topic] }}».
                 </p>
@@ -69,6 +139,11 @@ onMounted(loadNews)
                 </a>
                 <span> — {{ article.source }}</span>
             </li>
+            <button type="button" :disabled="loading || updatingReactions" @click="changeReaction()">
+                Сбросить реакции
+            </button>
+
+            <p v-if="reactionError" role="alert">{{ reactionError }}</p>
         </ul>
     </section>
 </template>

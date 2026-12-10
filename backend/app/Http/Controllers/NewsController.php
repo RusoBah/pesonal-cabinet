@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Http\Response;
 
 class NewsController extends Controller
 {
@@ -154,6 +155,19 @@ class NewsController extends Controller
                 'reaction' => $validated['reaction'],
             ],
         ]);
+    }
+
+    public function resetReactions(Request $request): Response
+    {
+        $profileId = $request->session()->get('profile_id');
+
+        if ($profileId !== null) {
+            DB::table('news_reactions')
+                ->where('profile_id', $profileId)
+                ->delete();
+        }
+
+        return response()->noContent();
     }
 
     private function newsResponse(callable $loadArticles): JsonResponse

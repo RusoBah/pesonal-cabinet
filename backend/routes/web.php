@@ -27,3 +27,6 @@ Route::put('/api/news/reactions/{articleId}', [NewsController::class, 'react'])
     ->where('articleId', '[a-f0-9]{64}')
     ->name('news.reactions.update')
     ->block();
+Route::delete('/api/news/reactions', [NewsController::class, 'resetReactions'])
+    ->name('news.reactions.reset')
+    ->block();
