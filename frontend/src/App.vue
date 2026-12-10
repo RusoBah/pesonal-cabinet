@@ -1,18 +1,40 @@
 <script setup lang="ts">
-import { ref, watch} from 'vue'
+import { ref, watch } from 'vue'
 
 type Habit = {
-  id:number
+  id: number
   title: string
   completed: boolean
 }
 
+// день, который пользователь смотрит
 const selectedDate = ref('2026-12-07')
 const habits = ref<Habit[]>([])
 const loading = ref(false)
 const error = ref('')
 
-watch(selectedDate, async (date, _, onCleanup) => {
+// Состояния формы
+
+const title = ref('')
+// день, с которого начинается новая привычка.
+const startsOn = ref(selectedDate.value)
+const weekdays = ref<number[]>([])
+const saving = ref(false)
+const saveError = ref('')
+const refreshKey = ref(0)
+
+const days = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
+
+
+// связывает поле даты во Vue с GET /api/habits
+// Список загружается при смене даты и после успешного сохранения
+watch([selectedDate, refreshKey], async ([date], _, onCleanup) => {
+
+  /* 
+  Допустим, запрос за 7-е ещё выполняется, а уже выбрали 9-е. 
+  Без отмены старый ответ может прийти позже нового, 
+  и под датой 9 декабря окажется список за 7 декабря.
+  */
   const request = new AbortController()
   onCleanup(() => request.abort())
 
@@ -23,24 +45,71 @@ watch(selectedDate, async (date, _, onCleanup) => {
   if (!date) return
 
   try {
-    const query = new URLSearchParams({date})
-    const response = await fetch(`/api/habits?${query}`,{
+    const query = new URLSearchParams({ date })
+    const response = await fetch(`/api/habits?${query}`, {
       headers: { Accept: 'application/json' },
       signal: request.signal,
     })
 
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
 
-    const result: {data: Habit[]} = await response.json()
+    const result: { data: Habit[] } = await response.json()
     habits.value = result.data
   } catch {
     if (!request.signal.aborted) {
       error.value = 'Не удалось загрузить привычки.'
     }
-  }finally {
+  } finally {
     if (!request.signal.aborted) loading.value = false
   }
 }, { immediate: true })
+
+
+async function createHabit() {
+  if (saving.value) return
+
+  saveError.value = ''
+  saving.value = true
+
+  try{
+    const csfrCookie = document.cookie.split('; ').find(cookie => cookie.startsWith('XSRF-TOKEN='))
+
+    if(!csfrCookie)
+      throw new Error('Обнови страницу и попробуй снова.')
+
+    const response = await fetch('/api/habits', {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        'X-XSRF-TOKEN': decodeURIComponent(csfrCookie.slice('XSRF-TOKEN='.length)),
+      },
+      body: JSON.stringify({
+        title: title.value,
+        starts_on: startsOn.value,
+        weekdays: weekdays.value,
+      }),
+    })
+
+    if (response.status === 422) {
+      const result = await response.json()
+      const errors = result.errors as Record<string, string[]> | undefined
+      saveError.value = Object.values(errors ?? {}).flat().join(' ')
+        || 'Проверь поля формы.'
+      return
+    }
+
+    if (!response.ok) throw new Error(`Не удалось сохранить привычку (${response.status}).`)
+
+    title.value = ''
+    weekdays.value = []
+    refreshKey.value++
+  } catch (error) {
+    saveError.value = error instanceof Error ? error.message : 'Не удалось сохранить привычку.'
+  }finally {
+    saving.value = false
+  }
+}
 
 </script>
 
@@ -63,7 +132,32 @@ watch(selectedDate, async (date, _, onCleanup) => {
         {{ habit.title }} — {{ habit.completed ? 'Выполнено' : 'Не выполнено' }}
       </li>
     </ul>
+
+    <form @submit.prevent="createHabit">
+      <label>
+        Название привычки
+        <input v-model.trim="title" required maxlength="255">
+      </label>
+
+      <label>
+        Дата начала
+        <input v-model="startsOn" type="date" required>
+      </label>
+
+      <fieldset>
+        <legend>Дни недели</legend>
+
+        <label v-for="(day, index) in days" :key="day">
+          <input v-model="weekdays" type="checkbox" :value="index + 1">
+          {{ day }}
+        </label>
+      </fieldset>
+
+      <button type="submit" :disabled="saving || !title || weekdays.length === 0">
+        {{ saving ? 'Сохраняем…' : 'Добавить привычку' }}
+      </button>
+
+      <p v-if="saveError" role="alert">{{ saveError }}</p>
+    </form>
   </main>
 </template>
-
-
