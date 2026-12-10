@@ -21,3 +21,4 @@ Route::put('/api/profile', [ProfileController::class, 'update'])
     ->block();
 
 Route::get('/api/news', [NewsController::class, 'index'])->name('news.index');
+Route::get('/api/news/feed', [NewsController::class, 'feed'])->name('news.feed');
