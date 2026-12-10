@@ -1,47 +1,69 @@
 <script setup lang="ts">
-import HelloWorld from './components/HelloWorld.vue'
-import TheWelcome from './components/TheWelcome.vue'
+import { ref, watch} from 'vue'
+
+type Habit = {
+  id:number
+  title: string
+  completed: boolean
+}
+
+const selectedDate = ref('2026-12-07')
+const habits = ref<Habit[]>([])
+const loading = ref(false)
+const error = ref('')
+
+watch(selectedDate, async (date, _, onCleanup) => {
+  const request = new AbortController()
+  onCleanup(() => request.abort())
+
+  habits.value = []
+  error.value = ''
+  loading.value = Boolean(date)
+
+  if (!date) return
+
+  try {
+    const query = new URLSearchParams({date})
+    const response = await fetch(`/api/habits?${query}`,{
+      headers: { Accept: 'application/json' },
+      signal: request.signal,
+    })
+
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+
+    const result: {data: Habit[]} = await response.json()
+    habits.value = result.data
+  } catch {
+    if (!request.signal.aborted) {
+      error.value = 'Не удалось загрузить привычки.'
+    }
+  }finally {
+    if (!request.signal.aborted) loading.value = false
+  }
+}, { immediate: true })
+
 </script>
 
 <template>
-  <header>
-    <img alt="Vue logo" class="logo" src="./assets/logo.svg" width="125" height="125" />
-
-    <div class="wrapper">
-      <HelloWorld msg="You did it!" />
-    </div>
-  </header>
-
   <main>
-    <TheWelcome />
+    <h1>Мой день</h1>
+
+    <label>
+      Выбранная дата
+      <input v-model="selectedDate" type="date">
+    </label>
+
+    <p v-if="!selectedDate">Выбери дату.</p>
+    <p v-else-if="loading">Загрузка привычек…</p>
+    <p v-else-if="error" role="alert">{{ error }}</p>
+    <p v-else-if="habits.length === 0">На этот день привычек нет.</p>
+
+    <ul v-else>
+      <li v-for="habit in habits" :key="habit.id">
+        {{ habit.title }} — {{ habit.completed ? 'Выполнено' : 'Не выполнено' }}
+      </li>
+    </ul>
   </main>
 </template>
 
-<style scoped>
-header {
-  line-height: 1.5;
-}
 
-.logo {
-  display: block;
-  margin: 0 auto 2rem;
-}
-
-@media (min-width: 1024px) {
-  header {
-    display: flex;
-    place-items: center;
-    padding-right: calc(var(--section-gap) / 2);
-  }
-
-  .logo {
-    margin: 0 2rem 0 0;
-  }
-
-  header .wrapper {
-    display: flex;
-    place-items: flex-start;
-    flex-wrap: wrap;
-  }
-}
-</style>
