@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { ref, watch, computed } from 'vue'
+import { getCsrfToken } from './lib/csrf'
+import ProfileForm from './components/ProfileForm.vue'
+import DailyEntertainment from './components/DailyEntertainment.vue'
 
 type Habit = {
   id: number
@@ -110,17 +113,7 @@ watch([selectedDate, refreshKey], async ([date], _, onCleanup) => {
   }
 }, { immediate: true })
 
-function getCsrfToken(): string {
-   const cookie = document.cookie
-    .split('; ')
-    .find(cookie => cookie.startsWith('XSRF-TOKEN='))
 
-  if (!cookie) {
-    throw new Error('Обнови страницу и попробуй снова.')
-  }
-
-  return decodeURIComponent(cookie.slice('XSRF-TOKEN='.length))
-}
 
 async function createHabit() {
   if (saving.value) return
@@ -221,5 +214,8 @@ async function createHabit() {
 
       <p v-if="saveError" role="alert">{{ saveError }}</p>
     </form>
+
+    <DailyEntertainment :date="selectedDate" />
   </main>
+<ProfileForm/>
 </template>
