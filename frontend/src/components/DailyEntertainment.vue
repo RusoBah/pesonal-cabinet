@@ -1,10 +1,56 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 
-const props = defineProps<{ 
-  date: string 
-  zodiacSign?: string | null 
+const props = defineProps<{
+  date: string
+  zodiacSign?: string | null
 }>()
+
+const cards = [
+  'Шут',
+  'Маг',
+  'Императрица',
+  'Колесо Фортуны',
+  'Звезда',
+  'Солнце',
+] as const
+
+type TarotCard = (typeof cards)[number]
+
+const tarotCard = ref<TarotCard | null>(null)
+const diceResult = ref<number | null>(null)
+
+watch(() => props.date, (date) => {
+  tarotCard.value = null
+  diceResult.value = null
+
+  if (!date) return
+
+  const savedCard = localStorage.getItem(`my-day:tarot:${date}`)
+  const savedRoll = Number(localStorage.getItem(`my-day:dice:${date}`))
+
+  tarotCard.value = cards.find(card => card === savedCard) ?? null
+
+  if (Number.isInteger(savedRoll) && savedRoll >= 1 && savedRoll <= 6) {
+    diceResult.value = savedRoll
+  }
+}, { immediate: true })
+
+function drawCard() {
+  if (!props.date || tarotCard.value !== null) return
+
+  const card = cards[Math.floor(Math.random() * cards.length)]!
+  localStorage.setItem(`my-day:tarot:${props.date}`, card)
+  tarotCard.value = card
+}
+
+function rollDice() {
+  if (!props.date) return
+
+  const roll = Math.floor(Math.random() * 6) + 1
+  localStorage.setItem(`my-day:dice:${props.date}`, String(roll))
+  diceResult.value = roll
+}
 
 const focusBySign: Record<string, string> = {
   aries: 'довести до конца одно начатое дело',
@@ -64,7 +110,7 @@ const affirmation = computed(() => {
     <h3>Установка дня</h3>
     <p>{{ affirmation }}</p>
   </section>
- 
+
   <h3>Гороскоп</h3>
 
   <template v-if="horoscope">
@@ -75,4 +121,18 @@ const affirmation = computed(() => {
   <p v-else-if="zodiacSign === null">
     Укажи дату рождения в профиле, чтобы увидеть гороскоп.
   </p>
+
+  <section v-if="props.date">
+    <h3>Таро</h3>
+    <p>Одна карта на выбранную дату.</p>
+    <button type="button" :disabled="tarotCard !== null" @click="drawCard">
+      Вытянуть карту
+    </button>
+    <p v-if="tarotCard" role="status">Ваша карта — {{ tarotCard }}.</p>
+
+    <h3>Кубик</h3>
+    <p>Можно бросать повторно. Сохраняется последний результат за день.</p>
+    <button type="button" @click="rollDice">Бросить кубик</button>
+    <p v-if="diceResult !== null" role="status">Выпало: {{ diceResult }}.</p>
+  </section>
 </template>
