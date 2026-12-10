@@ -3,6 +3,8 @@ import { onMounted, ref } from 'vue'
 import { getCsrfToken } from '../lib/csrf'
 
 type Reaction = 'like' | 'dislike'
+defineEmits<{ 'open-interests': [] }>()
+const publicationFormat = new Intl.DateTimeFormat('ru', { dateStyle: 'medium', timeStyle: 'short' })
 
 type NewsArticle = {
     title: string
@@ -101,8 +103,11 @@ onMounted(loadNews)
 </script>
 
 <template>
-    <section>
-        <h2>Новости для вас!</h2>
+    <section class="panel news">
+        <div class="section-heading">
+            <h2>Новости для вас</h2>
+            <button type="button" @click="$emit('open-interests')">Интересы</button>
+        </div>
         <p v-if="mode === 'demo'">Демонстрационная лента. Примеры для проверки персонализации</p>
 
         <p v-if="loading" role="status">Загружаем новости…</p>
@@ -114,8 +119,20 @@ onMounted(loadNews)
 
         <p v-else-if="articles.length === 0">Пока нет новостей по этой теме.</p>
 
-        <ul v-else>
+        <template v-else>
+        <ul class="news-list">
             <li v-for="article in articles" :key="article.url">
+                <div class="section-heading news-title">
+                    <h3>{{ article.title }}</h3>
+                    <a v-if="mode !== 'demo'" :href="article.url" target="_blank" rel="noopener noreferrer">
+                        К источнику ↗
+                    </a>
+                </div>
+                <p class="muted">{{ article.source }} · <time :datetime="article.published_at">{{ publicationFormat.format(new Date(article.published_at)) }}</time></p>
+
+                <div class="news-bottom">
+                <div class="news-reason" v-if="article.reason === 'profile_interest' || article.score_breakdown.reactions !== 0">
+                <strong>Почему эта новость</strong>
                 <p v-if="article.score_breakdown.reactions > 0">
                     Поднято в ленте благодаря вашим оценкам этой темы.
                 </p>
@@ -123,6 +140,11 @@ onMounted(loadNews)
                     Опущено в ленте из-за ваших оценок этой темы.
                 </p>
 
+                <p v-if="article.reason === 'profile_interest' && topicLabels[article.topic]">
+                    В подборке, потому что вы выбрали «{{ topicLabels[article.topic] }}».
+                </p>
+                </div>
+                <div class="actions news-reactions">
                 <button type="button" :aria-pressed="article.reaction === 'like'" :disabled="updatingReactions"
                     @click="changeReaction(article, 'like')">
                     Интересно
@@ -133,21 +155,15 @@ onMounted(loadNews)
                     Не интересно
                 </button>
 
-                <p v-if="article.reason === 'profile_interest' && topicLabels[article.topic]">
-                    В подборке, потому что вы выбрали «{{ topicLabels[article.topic] }}».
-                </p>
-
-                <span v-if="mode === 'demo'">{{ article.title }}</span>
-                <a v-else :href="article.url" target="_blank" rel="noopener noreferrer">
-                    {{ article.title }}
-                </a>
-                <span> — {{ article.source }}</span>
+                </div>
+                </div>
             </li>
+        </ul>
             <button type="button" :disabled="loading || updatingReactions" @click="changeReaction()">
                 Сбросить реакции
             </button>
 
             <p v-if="reactionError" role="alert">{{ reactionError }}</p>
-        </ul>
+        </template>
     </section>
 </template>

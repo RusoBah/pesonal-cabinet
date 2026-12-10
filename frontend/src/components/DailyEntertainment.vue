@@ -105,34 +105,35 @@ const affirmation = computed(() => {
 </script>
 
 <template>
-  <section v-if="affirmation">
+  <section v-if="date" class="panel entertainment ga-maamli-regular">
     <h2>Развлечения</h2>
-    <h3>Установка дня</h3>
-    <p>{{ affirmation }}</p>
-  </section>
+    <div class="entertainment-grid">
+      <details class="entertainment-tile">
+        <summary><strong>Гороскоп</strong><span>Открыть</span></summary>
+        <template v-if="horoscope">
+          <p>{{ horoscope }}</p>
+          <small>Развлекательный текст</small>
+        </template>
+        <p v-else-if="zodiacSign === null">Укажи дату рождения в профиле, чтобы увидеть гороскоп.</p>
+        <p v-else>Загружаем профиль…</p>
+      </details>
 
-  <h3>Гороскоп</h3>
+      <div class="entertainment-tile">
+        <h3>Карта Таро</h3>
+        <button type="button" :disabled="tarotCard !== null" @click="drawCard">Вытянуть</button>
+        <p v-if="tarotCard" role="status">Ваша карта — {{ tarotCard }}.</p>
+      </div>
 
-  <template v-if="horoscope">
-    <p>{{ horoscope }}</p>
-    <small>Развлекательный текст</small>
-  </template>
+      <div class="entertainment-tile">
+        <h3>Кубик</h3>
+        <button type="button" @click="rollDice">Бросить</button>
+        <p v-if="diceResult !== null" role="status">Выпало: {{ diceResult }}.</p>
+      </div>
+    </div>
 
-  <p v-else-if="zodiacSign === null">
-    Укажи дату рождения в профиле, чтобы увидеть гороскоп.
-  </p>
-
-  <section v-if="props.date">
-    <h3>Таро</h3>
-    <p>Одна карта на выбранную дату.</p>
-    <button type="button" :disabled="tarotCard !== null" @click="drawCard">
-      Вытянуть карту
-    </button>
-    <p v-if="tarotCard" role="status">Ваша карта — {{ tarotCard }}.</p>
-
-    <h3>Кубик</h3>
-    <p>Можно бросать повторно. Сохраняется последний результат за день.</p>
-    <button type="button" @click="rollDice">Бросить кубик</button>
-    <p v-if="diceResult !== null" role="status">Выпало: {{ diceResult }}.</p>
+    <div v-if="affirmation" class="affirmation">
+      <h3>Установка дня</h3>
+      <p>{{ affirmation }}</p>
+    </div>
   </section>
 </template>

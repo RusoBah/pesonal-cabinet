@@ -117,7 +117,7 @@ async function saveProfile() {
         <p v-if="error" role="alert">{{ error }}</p>
         <p v-if="!profile && !error">Загрузка профиля…</p>
 
-        <form v-if="profile" @submit.prevent="saveProfile" @input="saved = false">
+        <form v-if="profile" class="editor-form" @submit.prevent="saveProfile" @input="saved = false">
             <fieldset :disabled="saving">
                 <label>
                     Дата рождения

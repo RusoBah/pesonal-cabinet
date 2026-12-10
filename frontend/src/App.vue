@@ -4,6 +4,7 @@ import { getCsrfToken } from './lib/csrf'
 import ProfileForm from './components/ProfileForm.vue'
 import DailyEntertainment from './components/DailyEntertainment.vue'
 import NewsFeed from './components/NewsFeed.vue'
+import MonthCalendar from './components/MonthCalendar.vue'
 
 const newsFeedRevision = ref(0)
 
@@ -14,7 +15,13 @@ type Habit = {
 }
 
 // день, который пользователь смотрит
-const selectedDate = ref('2026-12-07')
+const localDateFormat = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short' })
+const selectedDate = ref(localDateFormat.format(new Date()))
+const dateFormat = new Intl.DateTimeFormat('ru', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
+const selectedDateLabel = computed(() => dateFormat.format(new Date(selectedDate.value)))
+const calendar = ref<InstanceType<typeof MonthCalendar> | null>(null)
+const profileDialog = ref<HTMLDialogElement | null>(null)
+const habitFormOpen = ref(false)
 const habits = ref<Habit[]>([])
 const loading = ref(false)
 const error = ref('')
@@ -38,6 +45,16 @@ const updatingHabit = ref(false)
 const completionError = ref('')
 
 const zodiacSign = ref<string | null | undefined>(undefined)
+
+function selectToday() {
+  selectedDate.value = localDateFormat.format(new Date())
+  calendar.value?.showSelectedMonth()
+}
+
+function toggleHabitForm() {
+  if (!habitFormOpen.value) startsOn.value = selectedDate.value
+  habitFormOpen.value = !habitFormOpen.value
+}
 
 async function toggleHabit(habit:Habit) {
   const date = selectedDate.value
@@ -154,6 +171,7 @@ async function createHabit() {
 
     title.value = ''
     weekdays.value = []
+    habitFormOpen.value = false
     refreshKey.value++
   } catch (error) {
     saveError.value = error instanceof Error ? error.message : 'Не удалось сохранить привычку.'
@@ -165,65 +183,84 @@ async function createHabit() {
 </script>
 
 <template>
-  <main>
-    <h1>Мой день</h1>
+  <main class="dashboard">
+    <header class="section-heading dashboard-header">
+      <h1>Мой день</h1>
+      <button type="button" @click="profileDialog?.showModal()">Профиль</button>
+    </header>
 
-    <label>
-      Выбранная дата
-      <input v-model="selectedDate" type="date">
-    </label>
+    <section class="section-heading selected-day">
+      <div>
+        <h2>{{ selectedDateLabel }}</h2>
+        <p>Выбранный день</p>
+      </div>
+      <button type="button" @click="selectToday">Сегодня</button>
+    </section>
 
-    <p v-if="!selectedDate">Выбери дату.</p>
-    <p v-else-if="loading">Загрузка привычек…</p>
-    <p v-else-if="error" role="alert">{{ error }}</p>
-    <p v-else-if="habits.length === 0">На этот день привычек нет.</p>
+    <div class="dashboard-columns">
+      <div class="dashboard-column">
+        <MonthCalendar ref="calendar" v-model="selectedDate" />
 
-    <ul v-else>
-      <li v-for="habit in habits" :key="habit.id">
-        <label>
-          <input type="checkbox" :checked="habit.completed" :disabled="updatingHabit"
-            @click.prevent="toggleHabit(habit)">
-          {{ habit.title }}
-        </label>
-        {{ habit.title }} — {{ habit.completed ? 'Выполнено' : 'Не выполнено' }}
-      </li>
-      <p v-if="completionError" role="alert">{{ completionError }}</p>
-      <p v-if="!loading && !error && habits.length > 0">
-        Выполнено {{ completedCount }} из {{ habits.length }}
-      </p>
-    </ul>
+        <section class="panel">
+          <div class="section-heading">
+            <h2>Привычки</h2>
+            <button type="button" :aria-expanded="habitFormOpen" @click="toggleHabitForm">
+              {{ habitFormOpen ? 'Отмена' : '+ Добавить' }}
+            </button>
+          </div>
 
-    <form @submit.prevent="createHabit">
-      <label>
-        Название привычки
-        <input v-model.trim="title" required maxlength="255">
-      </label>
+          <p v-if="loading" role="status">Загрузка привычек…</p>
+          <p v-else-if="error" role="alert">{{ error }}</p>
+          <p v-else-if="habits.length === 0">На этот день привычек нет.</p>
+          <template v-else>
+            <p class="muted">Выполнено {{ completedCount }} из {{ habits.length }}</p>
+            <ul class="habit-list">
+              <li v-for="habit in habits" :key="habit.id">
+                <label>
+                  <input type="checkbox" :checked="habit.completed" :disabled="updatingHabit"
+                    @click.prevent="toggleHabit(habit)">
+                  {{ habit.title }}
+                </label>
+              </li>
+            </ul>
+          </template>
+          <p v-if="completionError" role="alert">{{ completionError }}</p>
 
-      <label>
-        Дата начала
-        <input v-model="startsOn" type="date" required>
-      </label>
+          <form v-if="habitFormOpen" class="editor-form" @submit.prevent="createHabit">
+            <label>
+              Название привычки
+              <input v-model.trim="title" required maxlength="255">
+            </label>
+            <label>
+              Дата начала
+              <input v-model="startsOn" type="date" required>
+            </label>
+            <fieldset>
+              <legend>Дни недели</legend>
+              <label v-for="(day, index) in days" :key="day">
+                <input v-model="weekdays" type="checkbox" :value="index + 1">
+                {{ day }}
+              </label>
+            </fieldset>
+            <button type="submit" :disabled="saving || !title || weekdays.length === 0">
+              {{ saving ? 'Сохраняем…' : 'Добавить привычку' }}
+            </button>
+            <p v-if="saveError" role="alert">{{ saveError }}</p>
+          </form>
+        </section>
+      </div>
 
-      <fieldset>
-        <legend>Дни недели</legend>
+      <div class="dashboard-column">
+        <NewsFeed :key="newsFeedRevision" @open-interests="profileDialog?.showModal()" />
+        <DailyEntertainment :date="selectedDate" :zodiac-sign="zodiacSign" />
+      </div>
+    </div>
 
-        <label v-for="(day, index) in days" :key="day">
-          <input v-model="weekdays" type="checkbox" :value="index + 1">
-          {{ day }}
-        </label>
-      </fieldset>
-
-      <button type="submit" :disabled="saving || !title || weekdays.length === 0">
-        {{ saving ? 'Сохраняем…' : 'Добавить привычку' }}
-      </button>
-
-      <p v-if="saveError" role="alert">{{ saveError }}</p>
-    </form>
-
-    <DailyEntertainment :date="selectedDate" :zodiac-sign="zodiacSign"/>
+    <dialog ref="profileDialog" aria-label="Профиль">
+      <form method="dialog" class="dialog-close">
+        <button type="submit" aria-label="Закрыть профиль">×</button>
+      </form>
+      <ProfileForm @saved="newsFeedRevision++" @zodiac-change="zodiacSign = $event" />
+    </dialog>
   </main>
-
-<ProfileForm @saved="newsFeedRevision++" @zodiac-change="zodiacSign = $event" />
-
-<NewsFeed :key="newsFeedRevision" />
 </template>

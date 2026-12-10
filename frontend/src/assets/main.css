@@ -1,35 +1,142 @@
-@import './base.css';
+﻿@import url('https://fonts.googleapis.com/css2?family=Ga+Maamli&family=Yanone+Kaffeesatz:wght@200..700&display=swap');
 
-#app {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 2rem;
-  font-weight: normal;
+:root {
+  font-family: "Yanone Kaffeesatz", sans-serif;
+  font-optical-sizing: auto;
+  font-size: 19px;
+  font-weight: 400;
+  line-height: 1.35;
+  color: #162f2e;
+  background: #e8e5dd;
+  --surface: #f8f7f2;
+  --card: #fff;
+  --border: #dce1d7;
+  --green: #19564b;
+  --muted: #506362;
+  --gap: 20px;
 }
 
-a,
-.green {
-  text-decoration: none;
-  color: hsla(160, 100%, 37%, 1);
-  transition: 0.4s;
-  padding: 3px;
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 280px; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: clamp(2.15rem, 5vw, 2.85rem); line-height: 1; }
+h2 { font-size: 1.75rem; line-height: 1.1; }
+h3 { font-size: 1.25rem; line-height: 1.15; }
+a { color: var(--green); font-weight: 650; text-underline-offset: .15em; }
+p + p { margin-top: .35rem; }
+
+button, input { font: inherit; }
+button {
+  min-height: 40px;
+  padding: .35rem .7rem;
+  color: var(--green);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-weight: 650;
+  cursor: pointer;
 }
-
-@media (hover: hover) {
-  a:hover {
-    background-color: hsla(160, 100%, 37%, 0.2);
-  }
+button:hover:not(:disabled) { background: #edf4ef; }
+button:disabled { opacity: .6; cursor: default; }
+button[aria-pressed="true"], button[aria-pressed="true"]:hover:not(:disabled) {
+  color: white;
+  background: var(--green);
+  border-color: var(--green);
 }
+:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
 
-@media (min-width: 1024px) {
-  body {
-    display: flex;
-    place-items: center;
-  }
+.dashboard {
+  max-width: 1180px;
+  margin: clamp(12px, 3vw, 44px) auto;
+  width: min(94%, 1180px);
+  padding: clamp(14px, 3vw, 36px);
+  background: var(--surface);
+  border: 1px solid #d5dacd;
+  border-radius: 24px;
+}
+.section-heading { display: flex; align-items: center; justify-content: space-between; gap: .65rem; }
+.dashboard-header { padding-bottom: var(--gap); border-bottom: 1px solid var(--border); }
+.selected-day {
+  padding: clamp(14px, 2.5vw, 24px);
+  margin: var(--gap) 0;
+  background: #e5efe8;
+  border-radius: 16px;
+}
+.selected-day h2 { font-size: clamp(1.35rem, 4vw, 2.1rem); }
+.selected-day h2::first-letter { text-transform: uppercase; }
+.selected-day p { margin-top: .35rem; color: var(--muted); }
+.dashboard-columns {
+  display: grid;
+  grid-template-columns: minmax(270px, 1fr) minmax(0, 2fr);
+  gap: var(--gap);
+}
+.dashboard-column { display: grid; align-content: start; gap: var(--gap); min-width: 0; }
+.panel {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: clamp(14px, 2vw, 22px);
+  min-width: 0;
+}
+.panel > p { margin-top: .55rem; }
+.actions { display: flex; gap: .4rem; flex-wrap: wrap; }
+.muted { color: var(--muted); }
 
-  #app {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    padding: 0 2rem;
-  }
+.calendar-navigation { margin: .8rem 0 .45rem; color: var(--muted); }
+.calendar-navigation strong { text-transform: capitalize; }
+.calendar-navigation button { min-width: 37px; padding: 0 .45rem; font-size: 1.35rem; }
+.calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; }
+.weekday { color: var(--muted); padding: .3rem 0; }
+.calendar-day { color: inherit; border-color: transparent; padding: 0; font-weight: 500; }
+.calendar-day[aria-pressed="true"] { font-weight: 700; }
+.habit-list, .news-list { padding: 0; margin: .65rem 0 0; list-style: none; }
+.habit-list li, .news-list li { border-top: 1px solid var(--border); }
+.habit-list label { display: flex; align-items: center; gap: .55rem; padding: .5rem 0; cursor: pointer; }
+input[type="checkbox"] { accent-color: var(--green); width: 18px; height: 18px; margin: 0; flex: none; }
+
+.news-list li { padding: .8rem 0; }
+.news-title { align-items: baseline; }
+.news-title h3 { overflow-wrap: anywhere; }
+.news-title a { flex: none; }
+.news-list .muted { margin-top: .35rem; }
+.news-bottom { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem 1rem; margin-top: .65rem; }
+.news-reason { flex: 1 1 180px; color: var(--muted); }
+.news-reason strong { color: var(--green); }
+.news-reactions { margin-left: auto; }
+
+.ga-maamli-regular {
+  font-family: "Ga Maamli", sans-serif;
+  font-weight: 400;
+  font-style: normal;
+}
+.entertainment { background: #f0ebf7; border-color: transparent; font-size: .88rem; }
+.entertainment h2 { font-size: 1.45rem; }
+.entertainment h3 { font-size: 1rem; }
+.entertainment-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem; margin-top: .85rem; align-items: start; }
+.entertainment-tile { background: white; border-radius: 12px; padding: .65rem; overflow-wrap: anywhere; }
+.entertainment-tile button { border: 0; padding: 0 .25rem; }
+.entertainment-tile summary { display: grid; gap: .35rem; cursor: pointer; list-style: none; }
+.entertainment-tile summary::-webkit-details-marker { display: none; }
+.entertainment-tile summary span { color: var(--green); font-weight: 650; }
+.entertainment-tile[open] p { margin-top: .45rem; }
+.affirmation { display: flex; align-items: baseline; flex-wrap: wrap; gap: .25rem .8rem; margin-top: .9rem; }
+.affirmation h3 { color: var(--muted); }
+
+.editor-form, .editor-form fieldset { display: grid; gap: .6rem; }
+.editor-form { margin-top: .8rem; }
+.editor-form fieldset { margin: 0; padding: .55rem; border: 1px solid var(--border); border-radius: 10px; min-width: 0; }
+.editor-form label { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.editor-form input:not([type="checkbox"]) { max-width: 100%; padding: .3rem; border: 1px solid var(--border); border-radius: 7px; color: inherit; }
+dialog { width: min(92vw, 460px); max-height: 90dvh; padding: 20px; border: 1px solid var(--border); border-radius: 18px; color: inherit; background: var(--surface); }
+dialog::backdrop { background: #162f2e80; }
+.dialog-close { float: right; }
+
+@media (max-width: 720px) {
+  :root { --gap: 14px; }
+  .dashboard-columns { grid-template-columns: minmax(0, 1fr); }
+  .dashboard-header { border: 0; padding-bottom: 0; }
+  .news-reactions { margin-left: 0; }
+  .news-title { flex-wrap: wrap; }
+  .entertainment-grid { gap: .35rem; }
+  .entertainment-tile { padding: .45rem; }
 }
