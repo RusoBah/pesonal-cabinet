@@ -7,6 +7,7 @@ use DateTimeImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Query\JoinClause;
 
 class HabitController extends Controller
 {
@@ -18,8 +19,31 @@ class HabitController extends Controller
 
         $date = $validated['date'];
         $weekday = (int) (new DateTimeImmutable($date))->format('N');
+        $profileId = $request->session()->get('profile_id');
+        
+        if ($profileId === null){
+            return response()->json(['data' => []]);
+        }
 
-        return response()->json(['weekday' => $weekday]);
+        $habits = DB::table('habits as h')
+            ->join('habit_weekdays as w', 'w.habit_id', '=', 'h.id')
+            ->leftJoin('habit_completions as c', function (JoinClause $join) use ($date): void {
+                $join->on('c.habit_id', '=', 'h.id')
+                    ->where('c.completed_on', '=', $date);
+            })
+            ->where('h.profile_id', $profileId)
+            ->where('h.starts_on', '<=', $date)
+            ->where('w.weekday', $weekday)
+            ->orderBy('h.id')
+            ->get(['h.id', 'h.title', 'c.completed_on']);
+
+        return response()->json([
+                'data' => $habits->map(fn ($habit) => [
+                'id' => $habit->id,
+                'title' => $habit->title,
+                'completed' => $habit->completed_on !== null,
+            ]),
+        ]);
     }
 
 
