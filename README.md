@@ -50,4 +50,17 @@ npm run dev -- --host 127.0.0.1
 
 - [Сквозная проверка](docs/end-to-end-check.md)
 - [История работы с AI](docs/ai-work.md)
-- [Кабинет на компьютере](docs/screenshots/desktop.png) · [Мобильный экран](docs/screenshots/mobile.png) · [Причина подбора новости](docs/screenshots/selection.png)
+
+## Скриншоты
+
+### Кабинет на компьютере
+
+![Календарь, привычки и лента новостей на широком экране](docs/screenshots/desktop.png)
+
+### Мобильный экран
+
+![Календарь и привычки на мобильном экране](docs/screenshots/mobile.png)
+
+### Причина подбора новости
+
+![Карточка объясняет, почему интерес «Культура» поднял новость в ленте](docs/screenshots/selection.png)
