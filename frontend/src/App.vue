@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { ref, watch, computed } from 'vue'
 
 type Habit = {
   id: number
@@ -12,6 +12,9 @@ const selectedDate = ref('2026-12-07')
 const habits = ref<Habit[]>([])
 const loading = ref(false)
 const error = ref('')
+const completedCount = computed(
+  () => habits.value.filter(habits => habits.completed).length,
+)
 
 // Состояния формы
 
@@ -187,6 +190,9 @@ async function createHabit() {
         {{ habit.title }} — {{ habit.completed ? 'Выполнено' : 'Не выполнено' }}
       </li>
       <p v-if="completionError" role="alert">{{ completionError }}</p>
+      <p v-if="!loading && !error && habits.length > 0">
+        Выполнено {{ completedCount }} из {{ habits.length }}
+      </p>
     </ul>
 
     <form @submit.prevent="createHabit">
