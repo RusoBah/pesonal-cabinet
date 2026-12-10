@@ -199,7 +199,10 @@ class NewsController extends Controller
             ], 503);
         }
 
-        return response()->json(['data' => $articles]);
+        return response()->json([
+            'data' => $articles,
+            'mode' => config('services.gnews.mode'),
+        ]);
     }
 
     private function topicCacheKey(string $topic): string

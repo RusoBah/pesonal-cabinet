@@ -21,6 +21,7 @@ type NewsArticle = {
 }
 
 const articles = ref<NewsArticle[]>([])
+const mode = ref('')
 const loading = ref(true)
 const error = ref('')
 
@@ -81,8 +82,9 @@ async function loadNews() {
             throw new Error('Не удалось загрузить новости.')
         }
 
-        const result: { data: NewsArticle[] } = await response.json()
+        const result: { data: NewsArticle[]; mode: string } = await response.json()
         articles.value = result.data
+        mode.value = result.mode
     } catch {
         error.value = 'Не удалось загрузить новости. Попробуй ещё раз.'
     } finally {
@@ -101,6 +103,7 @@ onMounted(loadNews)
 <template>
     <section>
         <h2>Новости для вас!</h2>
+        <p v-if="mode === 'demo'">Демонстрационная лента. Примеры для проверки персонализации</p>
 
         <p v-if="loading" role="status">Загружаем новости…</p>
 
@@ -134,7 +137,8 @@ onMounted(loadNews)
                     В подборке, потому что вы выбрали «{{ topicLabels[article.topic] }}».
                 </p>
 
-                <a :href="article.url" target="_blank" rel="noopener noreferrer">
+                <span v-if="mode === 'demo'">{{ article.title }}</span>
+                <a v-else :href="article.url" target="_blank" rel="noopener noreferrer">
                     {{ article.title }}
                 </a>
                 <span> — {{ article.source }}</span>
