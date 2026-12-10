@@ -2,15 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Http\Response;
 
 class NewsController extends Controller
 {
@@ -61,17 +62,11 @@ class NewsController extends Controller
 
                     return max(-3, min(3, $balance));
                 });
-            
-            $technologyCached = Cache::has($this->topicCacheKey('technology'));
-            $technology = $this->articlesForTopic('technology');
 
-            if (config('services.gnews.mode') !== 'demo'
-                && ! $technologyCached
-                && ! Cache::has($this->topicCacheKey('science'))) {
-                sleep(1);
+            $articles = [];
+            foreach (array_keys(self::TOPIC_CATEGORIES) as $topic) {
+                array_push($articles, ...$this->articlesForTopic($topic));
             }
-
-            $articles = [...$technology, ...$this->articlesForTopic('science')];
 
             return collect($articles)
                 ->map(function (array $article) use ($interests, $topicWeights, $reactionsByArticle): array {
@@ -152,7 +147,7 @@ class NewsController extends Controller
         });
 
         $session->put('profile_id', $profileId);
-        
+
         return response()->json([
             'data' => [
                 'article_id' => $articleId,
@@ -189,7 +184,7 @@ class NewsController extends Controller
             Log::warning('GNews вернул ошибку', [
                 'status' => $exception->response->status(),
             ]);
-        } catch (ConnectionException) {
+        } catch (LockTimeoutException|ConnectionException) {
             Log::warning('Не удалось подключиться к GNews');
         }
 
@@ -221,26 +216,41 @@ class NewsController extends Controller
             ], $articles[$topic] ?? []);
         }
 
-        return Cache::remember($this->topicCacheKey($topic), now()->addHours(2), function () use ($topic): array {
-            $articles = Http::acceptJson()
-                ->timeout(8)
-                ->get('https://gnews.io/api/v4/top-headlines', [
-                    'apikey' => config('services.gnews.key'),
-                    'lang' => 'ru',
-                    'category' => self::TOPIC_CATEGORIES[$topic],
-                    'max' => 10,
-                ])
-                ->throw()
-                ->json('articles', []);
+        $key = $this->topicCacheKey($topic);
+        $cached = Cache::get($key);
+        if ($cached !== null) {
+            return $cached;
+        }
 
-            return array_map(fn(array $article) => [
-                'title' => $article['title'],
-                'url' => $article['url'],
-                'id' => hash('sha256', $article['url']),
-                'source' => $article['source']['name'],
-                'published_at' => $article['publishedAt'],
-                'topic' => $topic,
-            ], $articles);
+        return Cache::lock('news:gnews:request', 15)->block(12, function () use ($key, $topic): array {
+            return Cache::remember($key, now()->addHours(2), fn () => $this->fetchTopic($topic));
         });
+    }
+
+    private function fetchTopic(string $topic): array
+    {
+        if (Cache::has('news:gnews:recent-request')) {
+            sleep(1);
+        }
+        Cache::put('news:gnews:recent-request', true, 2);
+        $articles = Http::acceptJson()
+            ->timeout(8)
+            ->get('https://gnews.io/api/v4/top-headlines', [
+                'apikey' => config('services.gnews.key'),
+                'lang' => 'ru',
+                'category' => self::TOPIC_CATEGORIES[$topic],
+                'max' => 10,
+            ])
+            ->throw()
+            ->json('articles', []);
+
+        return array_map(fn (array $article) => [
+            'title' => $article['title'],
+            'url' => $article['url'],
+            'id' => hash('sha256', $article['url']),
+            'source' => $article['source']['name'],
+            'published_at' => $article['publishedAt'],
+            'topic' => $topic,
+        ], $articles);
     }
 }

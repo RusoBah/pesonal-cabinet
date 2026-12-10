@@ -81,7 +81,14 @@ async function loadNews() {
         })
 
         if (!response.ok) {
-            throw new Error('Не удалось загрузить новости.')
+            if (response.status === 503) {
+                const problem = await response.json()
+                if (typeof problem.message === 'string') {
+                    error.value = problem.message
+                    return
+                }
+            }
+            throw new Error()
         }
 
         const result: { data: NewsArticle[]; mode: string } = await response.json()
@@ -97,6 +104,9 @@ async function loadNews() {
 const topicLabels: Record<string, string> = {
     technology: 'Технологии',
     science: 'Наука',
+    culture: 'Культура',
+    sports: 'Спорт',
+    business: 'Бизнес',
 }
 
 onMounted(loadNews)
