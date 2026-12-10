@@ -122,6 +122,17 @@ class HabitController extends Controller
             return response()->json(['message' => 'Привычка не запланирована на эту дату'], 422);
         }
 
+        if ($request->isMethod('DELETE')) {
+            DB::transaction(function () use ($habitId, $date): void {
+                DB::table('habit_completions')
+                    ->where('habit_id', $habitId)
+                    ->where('completed_on', $date)
+                    ->delete();
+            });
+
+            return response()->json(['data' => ['completed' => false]]);
+        }
+
         DB::table('habit_completions')->upsert(
             [['habit_id' => $habitId, 'completed_on' => $date]],
             ['habit_id', 'completed_on'],

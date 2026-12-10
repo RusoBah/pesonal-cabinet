@@ -25,6 +25,49 @@ const refreshKey = ref(0)
 
 const days = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
 
+const updatingHabit = ref(false)
+const completionError = ref('')
+
+async function toggleHabit(habit:Habit) {
+  const date = selectedDate.value
+
+  if (!date || updatingHabit.value) return
+
+  if (habit.completed && !window.confirm(`Снять отметку за ${date}?`)) {
+    return
+  }
+
+  updatingHabit.value = true
+  completionError.value = ''
+
+  try {
+    const url = `/api/habits/${habit.id}/completion`
+
+    const response = await fetch(
+      habit.completed ? `${url}?${new URLSearchParams({ date })}` : url,
+      {
+        method: habit.completed ? 'DELETE' : 'PUT',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          'X-XSRF-TOKEN': getCsrfToken(),
+        },
+        body: habit.completed ? undefined : JSON.stringify({ date }),
+      },
+    )
+
+    if (!response.ok) {
+      throw new Error(`Не удалось изменить отметку (${response.status}).`)
+    }
+
+    refreshKey.value++
+  } catch (error) {
+    completionError.value = error instanceof Error ? error.message : 'Ошибка сохранения.'
+  } finally {
+    updatingHabit.value = false
+  }
+  
+}
 
 // связывает поле даты во Vue с GET /api/habits
 // Список загружается при смене даты и после успешного сохранения
@@ -136,8 +179,14 @@ async function createHabit() {
 
     <ul v-else>
       <li v-for="habit in habits" :key="habit.id">
+        <label>
+          <input type="checkbox" :checked="habit.completed" :disabled="updatingHabit"
+            @click.prevent="toggleHabit(habit)">
+          {{ habit.title }}
+        </label>
         {{ habit.title }} — {{ habit.completed ? 'Выполнено' : 'Не выполнено' }}
       </li>
+      <p v-if="completionError" role="alert">{{ completionError }}</p>
     </ul>
 
     <form @submit.prevent="createHabit">
