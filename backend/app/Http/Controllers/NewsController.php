@@ -65,7 +65,9 @@ class NewsController extends Controller
             $technologyCached = Cache::has($this->topicCacheKey('technology'));
             $technology = $this->articlesForTopic('technology');
 
-            if (! $technologyCached && ! Cache::has($this->topicCacheKey('science'))) {
+            if (config('services.gnews.mode') !== 'demo'
+                && ! $technologyCached
+                && ! Cache::has($this->topicCacheKey('science'))) {
                 sleep(1);
             }
 
@@ -108,7 +110,9 @@ class NewsController extends Controller
         $article = null;
 
         foreach (array_keys(self::TOPIC_CATEGORIES) as $topic) {
-            $articles = Cache::get($this->topicCacheKey($topic), []);
+            $articles = config('services.gnews.mode') === 'demo'
+                ? $this->articlesForTopic($topic)
+                : Cache::get($this->topicCacheKey($topic), []);
             $article = collect($articles)->firstWhere('id', $articleId);
 
             if ($article !== null) {
@@ -173,7 +177,7 @@ class NewsController extends Controller
     private function newsResponse(callable $loadArticles): JsonResponse
     {
 
-        if (! config('services.gnews.key')) {
+        if (config('services.gnews.mode') !== 'demo' && ! config('services.gnews.key')) {
             return response()->json([
                 'message' => 'Источник новостей ещё не настроен.',
             ], 503);
@@ -205,6 +209,15 @@ class NewsController extends Controller
 
     private function articlesForTopic(string $topic): array
     {
+        if (config('services.gnews.mode') === 'demo') {
+            $articles = require resource_path('data/news.php');
+
+            return array_map(fn (array $article): array => [
+                ...$article,
+                'id' => hash('sha256', $article['url']),
+            ], $articles[$topic] ?? []);
+        }
+
         return Cache::remember($this->topicCacheKey($topic), now()->addHours(2), function () use ($topic): array {
             $articles = Http::acceptJson()
                 ->timeout(8)

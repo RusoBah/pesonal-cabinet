@@ -20,6 +20,7 @@ return [
 
     'gnews' => [
         'key' => env('GNEWS_API_KEY'),
+        'mode' => env('NEWS_MODE', 'demo'),
     ],
 
     'resend' => [
